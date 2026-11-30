@@ -1,4 +1,4 @@
-%%writefile app.py
+
 import requests
 import os
 from google.colab import userdata
