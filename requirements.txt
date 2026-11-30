@@ -1,1 +1,6 @@
-
+%%writefile requirements.txt
+!pip install -U langchain
+!pip install langchain-tavily
+!pip install langchain-google-genai
+!pip install google-search-results
+!pip install -q gradio
