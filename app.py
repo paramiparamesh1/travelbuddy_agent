@@ -1,7 +1,6 @@
 
 import requests
 import os
-from google.colab import userdata
 from langchain.chat_models import init_chat_model
 from langchain_tavily import TavilySearch
 from langchain_core.tools import tool
@@ -9,12 +8,13 @@ from serpapi.google_search import GoogleSearch
 from langchain.agents import create_agent
 import gradio as gr
 
-# Configure API Keys in environment
-os.environ["TAVILY_API_KEY"] = userdata.get("TAVILY_API_KEY")
+# Configure API Keys using Render environment variables
+os.environ["TAVILY_API_KEY"] = os.environ["TAVILY_API_KEY"]
 
-google_gemini_api = userdata.get("GEMINI_API_KEY")
+google_gemini_api = os.environ["GEMINI_API_KEY"]
+
 model = init_chat_model(
-    "google_genai:gemini-3.5-flash-lite", # Updated to recommended gemini-2.5-flash-lite model
+    "google_genai:gemini-3.5-flash-lite",
     api_key=google_gemini_api
 )
 
@@ -25,7 +25,7 @@ destination_research_tool = TavilySearch(
 )
 
 @tool
-def search_flights(origin: str, destination: str, date: str) -> list:
+def search_flights(origin: str, destination: str, date: str) -> dict:
     """Search for flights using SerpAPI Google Flights. Date should be in YYYY-MM-DD format like '2026-12-15'."""
     params = {
         "engine": "google_flights",
@@ -34,7 +34,7 @@ def search_flights(origin: str, destination: str, date: str) -> list:
         "outbound_date": date,
         "arrival_id": destination,
         "departure_id": origin,
-        "api_key": userdata.get("SERP_API_KEY")
+        "api_key": os.environ["SERP_API_KEY"]
     }
     results = GoogleSearch(params).get_dict()
     return results
@@ -54,21 +54,14 @@ agent = create_agent(
     system_prompt=system_prompt
 )
 
-user_query = """I want to visit Goa from Hyderabad on 2026-12-15. Show me top attractions and flight options"""
-response = agent.invoke({
-    "messages": [
-        {"role": "user", "content": user_query}
-    ]
-})
-print(response["messages"][-1].content)
-#gradio
+# Gradio
 
 def travel_buddy_interface(origin, destination, date):
     # Formulate query based on inputs
     query = f"I want to visit {destination} from {origin} on {date}. Show me top attractions and flight options"
 
     try:
-        # Run the LangChain agent designed in the previous cell
+        # Run the LangChain agent
         res = agent.invoke({
             "messages": [{"role": "user", "content": query}]
         })
@@ -91,6 +84,7 @@ def travel_buddy_interface(origin, destination, date):
     except Exception as e:
         return f"An error occurred while running the travel agent: {str(e)}"
 
+
 # Design the simple user interface layout
 with gr.Blocks() as demo:
     gr.Markdown("# ✈️ TravelBuddy Agent Search")
@@ -110,8 +104,8 @@ with gr.Blocks() as demo:
         outputs=output_text
     )
 
-# Launch application and create a public link shareable directly from Colab
-demo.launch(share=True)
+
+# Launch application on Render
 if __name__ == "__main__":
     demo.launch(
         server_name="0.0.0.0",
